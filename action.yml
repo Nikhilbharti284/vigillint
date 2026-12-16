@@ -1,0 +1,264 @@
+name: "VigilLint Supply-Chain & License Screening"
+description: "Zero-server-cost AI slopsquatting, supply-chain risk, and license policy screening gate for Python and Node.js repositories."
+author: "Nikhil Bharti"
+
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  path:
+    description: "Repository directory or file to scan"
+    required: false
+    default: "."
+  policy:
+    description: "Optional trusted path to .vigillint.json policy file OUTSIDE the scanned PR checkout"
+    required: false
+    default: ""
+  fail-on:
+    description: "Minimum severity that fails the check (CRITICAL, HIGH, MEDIUM, LOW, NONE)"
+    required: false
+    default: "HIGH"
+  offline:
+    description: "Run offline checks only (true or false)"
+    required: false
+    default: "false"
+  fail-on-incomplete:
+    description: "Fail closed if scan coverage is incomplete (true or false)"
+    required: false
+    default: "true"
+  org-name:
+    description: "Organization title for white-label HTML report"
+    required: false
+    default: "Engineering Security Review"
+  accent:
+    description: "Hex accent color (#RRGGBB) for HTML report"
+    required: false
+    default: "#0F766E"
+  comment-pr:
+    description: "Opt-in: post Markdown summary as a Pull Request comment (true or false; requires pull-requests: write)"
+    required: false
+    default: "false"
+
+outputs:
+  json-report:
+    description: "Path to verified JSON inventory and findings file (empty if not written)"
+    value: ${{ steps.run-scan.outputs.json_report }}
+  html-report:
+    description: "Path to verified white-label HTML report (empty if not written)"
+    value: ${{ steps.run-scan.outputs.html_report }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: "3.12"
+
+    - name: Install VigilLint in Isolated Venv
+      id: install
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        VENV_DIR="$(mktemp -d "${RUNNER_TEMP}/vigillint-venv-XXXXXX")"
+        python -I -m venv "${VENV_DIR}"
+        "${VENV_DIR}/bin/python" -I -m pip install --no-cache-dir --upgrade pip
+        "${VENV_DIR}/bin/python" -I -m pip install --no-cache-dir -- "${ACTION_PATH}"
+        echo "venv_dir=${VENV_DIR}" >> "$GITHUB_OUTPUT"
+
+    - name: Run VigilLint Scan
+      id: run-scan
+      shell: bash
+      env:
+        VENV_DIR: ${{ steps.install.outputs.venv_dir }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_FAIL_ON_INCOMPLETE: ${{ inputs.fail-on-incomplete }}
+        INPUT_ORG_NAME: ${{ inputs.org-name }}
+        INPUT_ACCENT: ${{ inputs.accent }}
+        INPUT_COMMENT_PR: ${{ inputs.comment-pr }}
+        WORKSPACE_DIR: ${{ github.workspace }}
+      run: |
+        set -euo pipefail
+
+        # Strictly validate boolean inputs (reject typos instead of silently disabling gates)
+        for pair in "offline:${INPUT_OFFLINE}" "fail-on-incomplete:${INPUT_FAIL_ON_INCOMPLETE}" "comment-pr:${INPUT_COMMENT_PR}"; do
+          key="${pair%%:*}"
+          val="${pair#*:}"
+          if [ "${val}" != "true" ] && [ "${val}" != "false" ]; then
+            echo "::error::Invalid boolean input '${key}': expected 'true' or 'false'."
+            exit 2
+          fi
+        done
+
+        # Reject explicit policy paths located inside the untrusted PR checkout workspace
+        if [ -n "${INPUT_POLICY}" ]; then
+          "${VENV_DIR}/bin/python" -I - "${INPUT_POLICY}" "${WORKSPACE_DIR}" "${INPUT_PATH}" <<'PYEOF'
+        import os, sys
+        policy_real = os.path.realpath(sys.argv[1])
+        ws_real = os.path.realpath(sys.argv[2])
+        target_real = os.path.realpath(sys.argv[3])
+        if not os.path.isfile(policy_real):
+            print("::error::Explicit policy file does not exist.", file=sys.stderr)
+            sys.exit(2)
+        for untrusted_root in (ws_real, target_real):
+            if os.path.isdir(untrusted_root):
+                try:
+                    if os.path.commonpath([policy_real, untrusted_root]) == untrusted_root:
+                        print("::error::Explicit CI policy must be sourced outside the scanned PR workspace.", file=sys.stderr)
+                        sys.exit(2)
+                except ValueError:
+                    pass
+        PYEOF
+        fi
+
+        OUT_DIR="$(mktemp -d "${RUNNER_TEMP}/vigillint-out-XXXXXX")"
+        JSON_OUT="${OUT_DIR}/vigillint-inventory.json"
+        HTML_OUT="${OUT_DIR}/vigillint-report.html"
+        MD_OUT="${OUT_DIR}/vigillint-pr-comment.md"
+
+        CMD=(
+          "${VENV_DIR}/bin/vigillint" scan
+          --no-target-policy
+          --fail-on "${INPUT_FAIL_ON}"
+          --json-out "${JSON_OUT}"
+          --html-out "${HTML_OUT}"
+          --md-out "${MD_OUT}"
+          --org "${INPUT_ORG_NAME}"
+          --accent "${INPUT_ACCENT}"
+        )
+        if [ -n "${INPUT_POLICY}" ]; then
+          CMD+=(--policy "${INPUT_POLICY}")
+        fi
+        if [ "${INPUT_OFFLINE}" = "true" ]; then
+          CMD+=(--offline)
+        fi
+        if [ "${INPUT_FAIL_ON_INCOMPLETE}" = "true" ]; then
+          CMD+=(--fail-on-incomplete)
+        fi
+        CMD+=(-- "${INPUT_PATH}")
+
+        SCAN_EXIT=0
+        "${CMD[@]}" || SCAN_EXIT=$?
+
+        # Strictly validate complete report set ONLY for valid scan exits (0 or 1); never publish partial reports on runtime errors (exit >= 2)
+        VALID_JSON=""
+        VALID_HTML=""
+        VALID_MD=""
+        if [ "${SCAN_EXIT}" -eq 0 ] || [ "${SCAN_EXIT}" -eq 1 ]; then
+          if "${VENV_DIR}/bin/python" -I - "${JSON_OUT}" "${HTML_OUT}" "${MD_OUT}" "${SCAN_EXIT}" <<'PYEOF'
+        import json, os, re, sys
+        json_path, html_path, md_path, exit_code = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+        for p in (json_path, html_path, md_path):
+            assert os.path.isfile(p) and os.path.getsize(p) > 0, f"Missing or empty report: {p}"
+        with open(json_path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        required_keys = {"project_name", "scanned_at", "summary", "policy", "findings", "components", "coverage_gaps"}
+        assert isinstance(d, dict) and required_keys.issubset(d.keys()), "Missing required top-level keys"
+        summary = d["summary"]
+        assert isinstance(summary, dict), "summary must be object"
+        gate_passed = summary.get("gate_passed")
+        assert isinstance(gate_passed, bool), "gate_passed must be bool"
+        assert isinstance(summary.get("risk_score"), int) and not isinstance(summary.get("risk_score"), bool)
+        assert isinstance(d["findings"], list) and summary.get("total_findings") == len(d["findings"])
+        assert isinstance(d["components"], list) and isinstance(d["coverage_gaps"], list)
+        for gap in d["coverage_gaps"]:
+            assert isinstance(gap, str) and len(gap) > 0
+        for comp in d["components"]:
+            assert isinstance(comp, dict)
+            for k in ("name", "normalized_name", "ecosystem", "version_spec", "source_file", "source_kind", "pin_kind", "license_status"):
+                assert isinstance(comp.get(k), str), f"Invalid component field: {k}"
+        valid_sevs = {"CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"}
+        for finding in d["findings"]:
+            assert isinstance(finding, dict)
+            for k in ("rule_id", "category", "severity", "target", "title", "description", "recommendation", "source_file"):
+                assert isinstance(finding.get(k), str), f"Invalid finding field: {k}"
+            assert finding["severity"] in valid_sevs
+        assert (exit_code == 0 and gate_passed is True) or (exit_code == 1 and gate_passed is False), "Exit/gate mismatch"
+
+        expected_label = "PASS" if gate_passed else "FAIL"
+        html_txt = open(html_path, encoding="utf-8").read()
+        assert "<!DOCTYPE html>" in html_txt and "</html>" in html_txt
+        html_gate_matches = re.findall(r"Gate:</strong>\s*(PASS|FAIL)\b", html_txt)
+        assert html_gate_matches == [expected_label], f"HTML gate status mismatch: {html_gate_matches}"
+        md_lines = open(md_path, encoding="utf-8").read().splitlines()
+        assert md_lines, "Empty Markdown report"
+        md_m = re.fullmatch(r"## VigilLint Supply-Chain & License Screening — (PASS|FAIL)", md_lines[0].strip())
+        assert md_m is not None and md_m.group(1) == expected_label, f"MD gate header mismatch: {md_lines[0]!r}" 
+        PYEOF
+          then
+            VALID_JSON="${JSON_OUT}"
+            VALID_HTML="${HTML_OUT}"
+            VALID_MD="${MD_OUT}"
+          else
+            echo "::error::VigilLint report schema or cross-format gate consistency check failed."
+            SCAN_EXIT=2
+          fi
+        fi
+
+        echo "json_report=${VALID_JSON}" >> "$GITHUB_OUTPUT"
+        echo "html_report=${VALID_HTML}" >> "$GITHUB_OUTPUT"
+        echo "md_report=${VALID_MD}" >> "$GITHUB_OUTPUT"
+        echo "exit_code=${SCAN_EXIT}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload VigilLint Reports
+      if: always() && (steps.run-scan.outputs.json_report != '' || steps.run-scan.outputs.html_report != '')
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: vigillint-reports
+        path: |
+          ${{ steps.run-scan.outputs.json_report }}
+          ${{ steps.run-scan.outputs.html_report }}
+        if-no-files-found: ignore
+        retention-days: 14
+
+    - name: Post Opt-In PR Comment
+      if: always() && github.event_name == 'pull_request' && inputs.comment-pr == 'true' && steps.run-scan.outputs.md_report != ''
+      uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+      env:
+        MD_REPORT_PATH: ${{ steps.run-scan.outputs.md_report }}
+      with:
+        script: |
+          const fs = require('fs');
+          const mdPath = process.env.MD_REPORT_PATH;
+          if (!mdPath || !fs.existsSync(mdPath)) return;
+          const body = fs.readFileSync(mdPath, 'utf8');
+          const marker = '<!-- vigillint-audit-comment -->';
+          const fullBody = `${marker}\n${body}`.slice(0, 65000);
+
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number,
+          });
+          const existing = comments.find(
+            c => c.user && c.user.login === 'github-actions[bot]' && c.body && c.body.includes(marker)
+          );
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: existing.id,
+              body: fullBody,
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: fullBody,
+            });
+          }
+
+    - name: Enforce Policy Gate
+      shell: bash
+      env:
+        SCAN_EXIT: ${{ steps.run-scan.outputs.exit_code }}
+      run: |
+        set -euo pipefail
+        exit "${SCAN_EXIT:-2}"
