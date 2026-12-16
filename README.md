@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: <trusted-org>/vigillint@<40-char-commit-sha>
+      - uses: Nikhilbharti284/vigillint@e806c2d9e1bb709b5fff3a2e31cf8803db76399e
         with:
           path: "."
           fail-on: "HIGH"
