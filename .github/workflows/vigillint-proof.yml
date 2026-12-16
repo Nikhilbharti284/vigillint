@@ -1,0 +1,17 @@
+name: VigilLint Live Proof
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  vigillint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: Nikhilbharti284/vigillint@e806c2d9e1bb709b5fff3a2e31cf8803db76399e
+        with:
+          path: demo_target
+          fail-on: HIGH
+          fail-on-incomplete: 'true'
+          comment-pr: 'false'
