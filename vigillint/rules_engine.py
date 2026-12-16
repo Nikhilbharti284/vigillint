@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .code_scanner import CodeFinding
-from .parsers import DependencySpec
+from .parsers import DependencySpec, normalize_pep503
 from .registry_intel import PackageMetadata
 
 SEVERITY_RANK: dict[str, int] = {
@@ -34,6 +34,7 @@ DEPENDENCY_EXCEPTION_RULE_IDS = frozenset(
 )
 ALLOWED_POLICY_KEYS = frozenset(
     {
+        "reference_packages",
         "min_package_age_days",
         "min_release_count",
         "blocked_licenses",
@@ -169,6 +170,7 @@ class VigilPolicy:
     flag_unpinned_dependencies: bool = True
     flag_unknown_licenses: bool = True
     strict_slopsquatting_blocking: bool = False
+    reference_packages: dict[str, list[str]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path | None, *, explicit: bool = False) -> "VigilPolicy":
@@ -243,7 +245,21 @@ class VigilPolicy:
             else list(DEFAULT_ALLOWED_LICENSES)
         )
 
+        references = raw.get("reference_packages", {})
+        if not isinstance(references, dict) or set(references) - VALID_ECOSYSTEMS:
+            raise ValueError("reference_packages accepts only pypi and npm keys.")
+        normalized = {}
+        for eco, names in references.items():
+            names = _require_str_list(names, f"reference_packages.{eco}")
+            if len(names) > 250:
+                raise ValueError("Use at most 250 reference packages per ecosystem.")
+            pattern = r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?" if eco == "pypi" else r"(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*"
+            if any(len(name) > 100 or not re.fullmatch(pattern, name.lower()) for name in names):
+                raise ValueError(f"Invalid package name in reference_packages.{eco}.")
+            normalized[eco] = sorted({normalize_pep503(n) if eco == "pypi" else n.lower() for n in names})
+
         return cls(
+            reference_packages=normalized,
             min_package_age_days=_require_non_neg_int(raw.get("min_package_age_days", 30), "min_package_age_days"),
             min_release_count=_require_non_neg_int(raw.get("min_release_count", 2), "min_release_count"),
             blocked_licenses=blocked,
@@ -285,7 +301,7 @@ class ScanReport:
 
     project_name: str
     scanned_at: str
-    risk_score: int
+    risk_score: int | None
     grade: str
     dependencies_scanned: int
     files_scanned: int
@@ -313,11 +329,12 @@ class ScanReport:
     def to_dict(self) -> dict[str, Any]:
         return {
             "inventoryFormat": "VigilLint-Direct-Inventory",
-            "specVersion": "2.0",
+            "specVersion": "3.0",
             "scopeNote": "Direct manifest declarations only (non-transitive; not a resolved lockfile SBOM).",
             "project_name": self.project_name,
             "scanned_at": self.scanned_at,
             "summary": {
+                "coverage_status": "INCOMPLETE" if self.coverage_gaps else "COMPLETE",
                 "risk_score": self.risk_score,
                 "grade": self.grade,
                 "gate_passed": self.gate_passed,
@@ -356,8 +373,10 @@ def _damerau_levenshtein(a: str, b: str) -> int:
     return d[la][lb]
 
 
-def find_nearest_typosquat(ecosystem: str, normalized_name: str) -> tuple[str, int] | None:
-    popular = POPULAR_PACKAGES.get(ecosystem, ())
+def find_nearest_typosquat(
+    ecosystem: str, normalized_name: str, additional: tuple[str, ...] = ()
+) -> tuple[str, int] | None:
+    popular = POPULAR_PACKAGES.get(ecosystem, ()) + additional
     if normalized_name in popular or len(normalized_name) < 4:
         return None
     best: tuple[str, int] | None = None
@@ -690,7 +709,9 @@ def evaluate_scan(
                 )
             )
 
-        typo = find_nearest_typosquat(dep.ecosystem, dep.normalized_name)
+        typo = find_nearest_typosquat(
+            dep.ecosystem, dep.normalized_name, tuple(policy.reference_packages.get(dep.ecosystem, []))
+        )
         if typo and not policy.has_exception(dep.ecosystem, dep.normalized_name, "VL-SLOP-004", resolved_ver):
             similar_pkg, edit_dist = typo
             elevated = is_young or is_low_rel or policy.strict_slopsquatting_blocking
@@ -700,7 +721,7 @@ def evaluate_scan(
                     category="SLOPSQUATTING",
                     severity="HIGH" if elevated else "MEDIUM",
                     target=f"{dep.ecosystem}:{dep.name}",
-                    title=f"Name similarity to popular package {similar_pkg} (distance {edit_dist})",
+                    title=f"Name similarity to reference package {similar_pkg} (distance {edit_dist})",
                     description=f"Package {dep.name} is within Damerau-Levenshtein distance {edit_dist} of {similar_pkg}.",
                     recommendation=f"Confirm {dep.name} was intended rather than {similar_pkg}.",
                     source_file=dep.source_file,
@@ -775,7 +796,9 @@ def evaluate_scan(
         )
 
     findings.sort(key=lambda f: (-SEVERITY_RANK.get(f.severity, 0), f.rule_id, f.source_file, f.line_number))
-    risk_score, grade = compute_risk_score_and_grade(findings)
+    if not gaps and not dependencies and not files_scanned:
+        gaps.append("No supported source files or dependency declarations were scanned.")
+    risk_score, grade = (None, "INCOMPLETE") if gaps else compute_risk_score_and_grade(findings)
 
     report = ScanReport(
         project_name=project_name,

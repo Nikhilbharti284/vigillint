@@ -266,3 +266,30 @@ def init_policy(
     policy = VigilPolicy()
     output.write_text(policy.to_json() + "\n", encoding="utf-8")
     console.print(Text(f"Initialized VigilLint policy: {output}", style="bold green"))
+
+
+@app.command("inventory")
+def inventory_command(
+    target: Path = typer.Argument(Path("."), exists=True, file_okay=False),
+    json_out: Path = typer.Option(..., "--json-out", help="Write local package and module inventory."),
+    imports: bool = typer.Option(False, "--imports", help="Count JS/TS module references using the imports extra."),
+    policy: Optional[Path] = typer.Option(None, "--policy", help="Explicit license policy for npm lock entries."),
+    fail_on_blocked: bool = typer.Option(False, "--fail-on-blocked", help="Exit 1 for a blocked lockfile license."),
+) -> None:
+    """Inventory npm, uv and Poetry lock entries offline, including indirect packages."""
+    from .inventory import inventory
+
+    try:
+        data = inventory(target, VigilPolicy.load(policy, explicit=policy is not None), imports)
+        json_out.parent.mkdir(parents=True, exist_ok=True)
+        json_out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except (ValueError, OSError) as exc:
+        console.print(Text(f"Inventory error: {exc}", style="bold red"))
+        raise typer.Exit(code=2)
+    blocked = data["license_counts"].get("BLOCKED", 0)
+    console.print(Text(
+        f"{len(data['entries'])} lock entries, {blocked} blocked license labels, "
+        f"{data['source_files_parsed']} source files, {len(data['coverage_gaps'])} coverage gaps."
+    ))
+    if data["coverage_gaps"] or (fail_on_blocked and blocked):
+        raise typer.Exit(code=1)

@@ -30,7 +30,7 @@ NEGATIVE_CACHE_TTL_SECONDS = 60 * 60  # 1 hour for 404 responses
 MAX_CACHE_ENTRIES = 5000
 MAX_CACHE_BYTES = 10 * 1024 * 1024  # 10 MiB bounded cache read
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024  # 5 MiB pre-extend streaming cap
-DEFAULT_USER_AGENT = "VigilLint/1.0.0 (+https://github.com/vigillint/vigillint)"
+DEFAULT_USER_AGENT = "VigilLint/1.1.0 (+https://github.com/Nikhilbharti284/vigillint)"
 
 
 def _norm_pypi(name: str) -> str:
