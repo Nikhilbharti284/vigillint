@@ -1,0 +1,25 @@
+name: Publish verified VigilLint 1.1.0 to PyPI
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Nikhilbharti284/vigillint'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify release and hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          target="$(gh release view v1.1.0 -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)"
+          test "$target" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.1.0" --jq .object.sha)"
+          gh release download v1.1.0 --repo "$GITHUB_REPOSITORY" --pattern 'vigillint-1.1.0-py3-none-any.whl' --pattern 'vigillint-1.1.0.tar.gz' --pattern SHA256SUMS
+          sha256sum vigillint-1.1.0-py3-none-any.whl vigillint-1.1.0.tar.gz | diff - SHA256SUMS
+          mkdir dist
+          mv vigillint-1.1.0-py3-none-any.whl vigillint-1.1.0.tar.gz dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

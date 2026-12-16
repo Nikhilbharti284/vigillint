@@ -48,10 +48,22 @@ python -m pip install '.[imports]'
 vigillint inventory /path/to/project --imports --json-out reports/modules.json
 ```
 
-- Reads npm package-lock and npm-shrinkwrap v2/v3, uv.lock and poetry.lock. Lists lock entries, including indirect packages. Counts can include workspace packages and multiple versions. It does not install dependencies, resolve reachability or query registries.
+- Reads npm package-lock and npm-shrinkwrap v2/v3, uv.lock and poetry.lock. Lists lock entries, including indirect packages. Counts can include workspace packages and multiple versions. It reads local files without installing dependencies or querying registries.
 - Evaluates npm license labels against defaults or an explicit `--policy`. Missing labels remain UNKNOWN and Python lock licenses remain UNVERIFIED. Inventory exits 1 for read or parsing gaps, or for a BLOCKED label when `--fail-on-blocked` is set. This command runs separately from the direct scan.
 - The optional Tree-sitter parsers count literal JS/TS imports, re-exports, dynamic imports and require calls. Counts can include built-ins and aliases. Computed module names, runtime resolution and variable shadowing are outside this inventory. Python has the separate AST rules described below.
 - File limits are 16 MiB per lockfile, 1 MiB per source and 64 MiB total. Generated directories and symlinked directories are excluded.
+
+### Trace lockfile relationships
+
+```bash
+vigillint inventory . --graph --json-out reports/graph.json
+```
+
+Each graph has local entry IDs starting at zero. Add `entry_offset` to look up an ID in the combined entries list. The npm project root uses -1. A depth of 1 is a direct reference and 2 or higher is indirect. Null means no path from an identifiable root. Poetry often omits the project root. A missing or ambiguous target increases `unresolved_references` and causes exit 1.
+
+npm lookups prefer nested packages before hoisted ones. Python references use normalized names and exact version hints when present. This is a structural view across dependency groups. It does not select platform markers, solve version constraints, reproduce every workspace layout or simulate an installation. [See the compatibility runs](docs/compatibility.md).
+
+With `--imports`, see `imports_by_file` for literal module counts and unresolved computed calls. Computed calls now add a coverage gap. This inventory does not analyze runtime behavior.
 
 ## Team package names
 
@@ -118,7 +130,7 @@ In CI, `action.yml` passes `--no-target-policy` so untrusted PR checkouts cannot
 
 ## Architecture & Safety Boundaries
 
-- **Direct Manifest Screening (Non-Transitive):** Parses `requirements*.txt` (including `-r`/`-c` includes with diamond-safe cycle detection), `pyproject.toml`, and `package.json`. Use the separate offline inventory command for supported lockfiles. Neither command resolves a dependency graph.
+- **Direct Manifest Screening (Non-Transitive):** Parses `requirements*.txt` (including `-r`/`-c` includes with diamond-safe cycle detection), `pyproject.toml`, and `package.json`. Use the separate offline inventory command for supported lockfiles. The inventory can trace declared lockfile edges with `--graph`.
 - **Provenance Privacy:** Private `.npmrc` registries (default or scoped), custom pip `--index-url`/`--extra-index-url` files, `workspace:`, `file:`, `git+`, and `npm:` alias specs are never sent to public PyPI/npm endpoints.
 - **Bounded Atomic Cache:** Stores metadata outside the checkout by default (`~/.cache/vigillint/.vigillint_cache.json`) with schema versioning, finite-timestamp checks, 1-hour negative TTL, and atomic `os.replace()`. `--no-cache` performs zero cache I/O.
 - **Not Legal Certification:** License screening is an automated policy check, not formal legal advice.

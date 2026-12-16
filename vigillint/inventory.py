@@ -12,6 +12,7 @@ from pathlib import Path
 
 from packaging.version import Version
 
+from .lock_graph import build_graph
 from .parsers import SKIP_DIRS, _NPM_EXACT_SEMVER_RE, normalize_pep503
 from .rules_engine import VigilPolicy, evaluate_spdx_expression
 
@@ -34,11 +35,11 @@ def _import_parsers():
     )}
 
 
-def _module_counts(parser, data: bytes) -> Counter:
+def _module_counts(parser, data: bytes) -> tuple[Counter, int]:
     root = parser.parse(data).root_node
     if root.has_error:
         raise ValueError("Invalid source syntax")
-    counts = Counter()
+    counts, computed = Counter(), 0
     stack = [root]
     while stack:
         node = stack.pop()
@@ -51,12 +52,14 @@ def _module_counts(parser, data: bytes) -> Counter:
             args = node.child_by_field_name("arguments")
             if fn and fn.type in {"identifier", "import"} and fn.text in {b"require", b"import"} and args:
                 source = next((c for c in args.named_children if c.type != "comment"), None)
+                if source is not None and source.type != "string":
+                    computed += 1
         if source and source.type == "string":
             spec = source.text[1:-1].decode("utf-8")
             name = "/".join(spec.split("/")[:2 if spec.startswith("@") else 1])
             if len(name) <= 214 and NPM_NAME.fullmatch(name) and ":" not in spec and "\\" not in spec:
                 counts[name] += 1
-    return counts
+    return counts, computed
 
 
 def _entries(filename: str, data: str, policy: VigilPolicy):
@@ -98,11 +101,12 @@ def _entries(filename: str, data: str, policy: VigilPolicy):
             yield "pypi", normalize_pep503(name), str(Version(version)), "UNVERIFIED"
 
 
-def inventory(root: Path, policy: VigilPolicy, imports: bool = False) -> dict:
-    """Read local files only. No dependency resolution, network requests or source execution."""
+def inventory(root: Path, policy: VigilPolicy, imports: bool = False, graph: bool = False) -> dict:
+    """Read local files only. No installation, network requests or source execution."""
     parsers = _import_parsers() if imports else {}
     records, gaps, locks = [], [], []
     modules = Counter()
+    graphs, files_by_module = {}, {}
     remaining, sources = MAX_BYTES, 0
 
     def walk_error(_):
@@ -127,10 +131,20 @@ def inventory(root: Path, policy: VigilPolicy, imports: bool = False) -> dict:
                     raise ValueError("Size limit")
                 decoded = data.decode("utf-8")
                 if lang:
-                    modules.update(_module_counts(parsers[lang], data))
+                    counts, computed = _module_counts(parsers[lang], data)
+                    modules.update(counts)
+                    files_by_module[rel] = {"modules": dict(sorted(counts.items())), "computed": computed}
+                    if computed:
+                        gaps.append(f"Could not resolve {computed} computed module reference(s) in {rel}.")
                     sources += 1
                 else:
                     rows = list(_entries(filename, decoded, policy))
+                    if graph:
+                        result = build_graph(filename, decoded, rows)
+                        result["entry_offset"] = len(records)
+                        graphs[rel] = result
+                        if result["unresolved_references"]:
+                            gaps.append(f"Unresolved lock references in {rel}: {result['unresolved_references']}")
                     locks.append(rel)
                     for eco, name, version, status in rows:
                         records.append(dict(lockfile=rel, ecosystem=eco, name=name,
@@ -148,4 +162,5 @@ def inventory(root: Path, policy: VigilPolicy, imports: bool = False) -> dict:
         "source_files_parsed": sources, "module_references": dict(sorted(modules.items())),
         "license_counts": dict(Counter(row["license_status"] for row in records)),
         "coverage_gaps": gaps,
+        "graphs": graphs, "graph_requested": graph, "imports_by_file": files_by_module,
     }
