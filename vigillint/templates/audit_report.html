@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dependency &amp; License Screening Report — {{ report.project_name }}</title>
+  <style>
+    :root {
+      --accent: {{ brand_accent }};
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --bg-subtle: #f8fafc;
+      --critical: #b91c1c;
+      --high: #c2410c;
+      --medium: #a16207;
+      --low: #0369a1;
+      --pass: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--ink);
+      background: #f1f5f9;
+      line-height: 1.5;
+    }
+    .sheet {
+      max-width: 980px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: 6px solid var(--accent);
+      border-radius: 10px;
+      padding: 40px 44px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+    .org-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 25px;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .grade-box {
+      min-width: 136px;
+      text-align: center;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+    }
+    .grade-letter {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+    }
+    .grade-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .gap-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 22px;
+      font-size: 13px;
+    }
+    h2 {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      margin: 26px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .sev-CRITICAL { background: var(--critical); }
+    .sev-HIGH { background: var(--high); }
+    .sev-MEDIUM { background: var(--medium); }
+    .sev-LOW { background: var(--low); }
+    .clean-banner {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: var(--pass);
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .fail-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--critical);
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .fix {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .footer {
+      margin-top: 30px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .sheet { box-shadow: none; border: none; border-top: 6px solid var(--accent); padding: 20px; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="header">
+      <div>
+        <div class="org-label">{{ org_name }}</div>
+        <h1>Supply-Chain &amp; License Policy Screening Report</h1>
+        <div class="meta">
+          <strong>Target Project:</strong> {{ report.project_name }} &nbsp;&bull;&nbsp;
+          <strong>Gate:</strong> {{ "PASS" if report.summary.gate_passed else "FAIL" }} &nbsp;&bull;&nbsp;
+          <strong>Timestamp (UTC):</strong> {{ report.scanned_at }} &nbsp;&bull;&nbsp;
+          <strong>VigilLint v{{ tool_version }}</strong>
+        </div>
+      </div>
+      <div class="grade-box">
+        <div class="grade-letter">{{ report.summary.grade }}</div>
+        <div class="grade-sub">Risk Score: {{ report.summary.risk_score }}/100</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Direct Declarations</div>
+        <div class="kpi-value">{{ report.summary.dependencies_scanned }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Source Files Scanned</div>
+        <div class="kpi-value">{{ report.summary.files_scanned }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Critical / High</div>
+        <div class="kpi-value" style="color: {% if (report.summary.severity_counts.CRITICAL + report.summary.severity_counts.HIGH) > 0 %}var(--critical){% else %}var(--pass){% endif %};">
+          {{ report.summary.severity_counts.CRITICAL }} / {{ report.summary.severity_counts.HIGH }}
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Coverage Gaps</div>
+        <div class="kpi-value">{{ report.summary.coverage_gaps_count }}</div>
+      </div>
+    </div>
+
+    {% if report.coverage_gaps and report.coverage_gaps|length > 0 %}
+      <div class="gap-box">
+        <strong>Incomplete Coverage Notices ({{ report.coverage_gaps|length }}):</strong>
+        <ul style="margin: 6px 0 0 18px; padding: 0;">
+          {% for g in report.coverage_gaps %}
+            <li>{{ g }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <h2>Screening Findings ({{ report.summary.total_findings }})</h2>
+    {% if report.findings|length == 0 %}
+      {% if report.summary.gate_passed %}
+        <div class="clean-banner">
+          PASS — Zero policy violations detected across scanned direct declarations and source files.
+        </div>
+      {% else %}
+        <div class="fail-banner">
+          FAIL — Policy gate failed due to incomplete scan coverage (fail_on_incomplete=true).
+        </div>
+      {% endif %}
+    {% else %}
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 100px;">Severity</th>
+            <th style="width: 110px;">Rule ID</th>
+            <th style="width: 170px;">Location</th>
+            <th>Details &amp; Remediation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in report.findings %}
+          <tr>
+            <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
+            <td><code>{{ f.rule_id }}</code><br /><span class="fix">{{ f.category }}</span></td>
+            <td><code>{{ f.source_file }}:{{ f.line_number }}</code></td>
+            <td>
+              <strong>{{ f.title }}</strong><br />
+              {{ f.description }}
+              <span class="fix"><strong>Remediation:</strong> {{ f.recommendation }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    <h2>Direct-Declaration Inventory (Non-Transitive)</h2>
+    <p class="meta">Lists direct declarations parsed from project manifests only (not a resolved transitive lockfile SBOM).</p>
+    {% if report.components|length == 0 %}
+      <p class="meta">No supported dependency manifests were parsed in this target.</p>
+    {% else %}
+      <table>
+        <thead>
+          <tr>
+            <th>Package</th>
+            <th>Ecosystem / Source</th>
+            <th>Declared Spec</th>
+            <th>Pin Kind</th>
+            <th>Resolved Ver.</th>
+            <th>Age (Days)</th>
+            <th>License</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in report.components %}
+          <tr>
+            <td><strong>{{ c.name }}</strong></td>
+            <td><code>{{ c.ecosystem }}</code> ({{ c.source_kind }})</td>
+            <td><code>{{ c.version_spec }}</code></td>
+            <td><code>{{ c.pin_kind }}</code></td>
+            <td>{{ c.resolved_version or "N/A" }}</td>
+            <td>{% if c.age_days is not none %}{{ "%.1f"|format(c.age_days) }}{% else %}N/A{% endif %}</td>
+            <td>{{ c.license or "Unknown" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    <div class="footer">
+      <div>Informational license &amp; supply-chain policy screening (not legal certification). Print to PDF via browser.</div>
+      <div>Gate: fail_on={{ report.policy.fail_on_severity }} | fail_on_incomplete={{ report.policy.fail_on_incomplete }}</div>
+    </div>
+  </div>
+</body>
+</html>
