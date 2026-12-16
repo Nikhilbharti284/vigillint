@@ -1,0 +1,83 @@
+{
+  "inventoryFormat": "VigilLint-Direct-Inventory",
+  "specVersion": "3.0",
+  "scopeNote": "Direct manifest declarations only (non-transitive; not a resolved lockfile SBOM).",
+  "project_name": "partial",
+  "scanned_at": "2026-12-16T12:31:47Z",
+  "summary": {
+    "coverage_status": "INCOMPLETE",
+    "risk_score": null,
+    "grade": "INCOMPLETE",
+    "gate_passed": false,
+    "dependencies_scanned": 1,
+    "files_scanned": 0,
+    "total_findings": 0,
+    "coverage_gaps_count": 1,
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0
+    }
+  },
+  "policy": {
+    "min_package_age_days": 30,
+    "min_release_count": 2,
+    "blocked_licenses": [
+      "GPL-3.0",
+      "AGPL-3.0",
+      "GPL-2.0",
+      "SSPL-1.0",
+      "LGPL-3.0",
+      "EUPL-1.2",
+      "CPAL-1.0"
+    ],
+    "allowed_licenses": [
+      "MIT",
+      "Apache-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "ISC",
+      "PSF-2.0",
+      "0BSD",
+      "Unlicense",
+      "MPL-2.0",
+      "CC0-1.0"
+    ],
+    "fail_on_severity": "HIGH",
+    "fail_on_incomplete": true,
+    "exceptions": [],
+    "flag_unpinned_dependencies": true,
+    "flag_unknown_licenses": true,
+    "strict_slopsquatting_blocking": false,
+    "reference_packages": {}
+  },
+  "coverage_gaps": [
+    "Registry metadata unavailable for pypi:httpx (offline or skipped)."
+  ],
+  "components": [
+    {
+      "name": "httpx",
+      "normalized_name": "httpx",
+      "ecosystem": "pypi",
+      "section": "requirements",
+      "group": "default",
+      "extras": [],
+      "version_spec": "==0.27.2",
+      "pin_kind": "exact",
+      "source_kind": "registry",
+      "has_hashes": false,
+      "resolved_version": "0.27.2",
+      "version_verified": false,
+      "latest_version": null,
+      "license_status": "UNVERIFIED",
+      "matched_license_rule": null,
+      "age_days": null,
+      "release_count": null,
+      "exists": null,
+      "source_file": "requirements.txt",
+      "line_number": 1
+    }
+  ],
+  "findings": []
+}
