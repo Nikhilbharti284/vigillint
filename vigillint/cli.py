@@ -272,6 +272,7 @@ def init_policy(
 def inventory_command(
     target: Path = typer.Argument(Path("."), exists=True, file_okay=False),
     json_out: Path = typer.Option(..., "--json-out", help="Write local package and module inventory."),
+    graph: bool = typer.Option(False, "--graph", help="Resolve local lockfile edges and report uncertain references."),
     imports: bool = typer.Option(False, "--imports", help="Count JS/TS module references using the imports extra."),
     policy: Optional[Path] = typer.Option(None, "--policy", help="Explicit license policy for npm lock entries."),
     fail_on_blocked: bool = typer.Option(False, "--fail-on-blocked", help="Exit 1 for a blocked lockfile license."),
@@ -280,7 +281,7 @@ def inventory_command(
     from .inventory import inventory
 
     try:
-        data = inventory(target, VigilPolicy.load(policy, explicit=policy is not None), imports)
+        data = inventory(target, VigilPolicy.load(policy, explicit=policy is not None), imports, graph)
         json_out.parent.mkdir(parents=True, exist_ok=True)
         json_out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     except (ValueError, OSError) as exc:
