@@ -67,9 +67,12 @@ def render_terminal_summary(report: ScanReport, console: Console | None = None) 
     header.append(report.project_name + "\n")
     header.append("Gate: ")
     header.append("PASS" if report.gate_passed else "FAIL", style="bold green" if report.gate_passed else "bold red")
-    header.append("  |  Grade: ")
-    header.append(f" {report.grade} ", style=grade_style)
-    header.append(f"  |  Risk Score: {report.risk_score}/100\n")
+    if report.coverage_gaps:
+        header.append("  |  INCOMPLETE — grade and score withheld\n", style="bold yellow")
+    else:
+        header.append("  |  Grade: ")
+        header.append(f" {report.grade} ", style=grade_style)
+        header.append(f"  |  Risk Score: {report.risk_score}/100\n")
     header.append(
         f"Scanned: {report.dependencies_scanned} direct declarations, {report.files_scanned} source files"
     )
@@ -96,7 +99,9 @@ def render_terminal_summary(report: ScanReport, console: Console | None = None) 
             con.print(Text(f"  - {g}", style="yellow"))
 
     if not report.findings:
-        if report.gate_passed:
+        if report.gate_passed and report.coverage_gaps:
+            con.print(Text("Policy permits incomplete coverage. Review the gaps above.", style="yellow"))
+        elif report.gate_passed:
             con.print(Text("No policy violations detected.", style="bold green"))
         else:
             con.print(Text("Gate FAILED due to incomplete scan coverage.", style="bold red"))
@@ -167,10 +172,14 @@ def export_markdown_summary(report: ScanReport) -> str:
     gate_label = "PASS" if report.gate_passed else "FAIL"
     proj = escape_markdown_literal(report.project_name)
 
+    rating = (
+        "**INCOMPLETE** — grade and score withheld"
+        if report.coverage_gaps else f"**Grade:** {report.grade} | **Risk Score:** {report.risk_score}/100"
+    )
     lines = [
         f"## VigilLint Supply-Chain & License Screening — {gate_label}",
         "",
-        f"**Project:** {proj} | **Grade:** {report.grade} | **Risk Score:** {report.risk_score}/100",
+        f"**Project:** {proj} | {rating}",
         f"**Scanned:** {report.dependencies_scanned} direct declarations, {report.files_scanned} source files | **Coverage Gaps:** {len(report.coverage_gaps)}",
         "",
         "| Critical | High | Medium | Low | Total |",
@@ -188,7 +197,9 @@ def export_markdown_summary(report: ScanReport) -> str:
         lines.append("")
 
     if not report.findings:
-        if report.gate_passed:
+        if report.gate_passed and report.coverage_gaps:
+            lines.append("Policy permits incomplete coverage. Review the gaps above.")
+        elif report.gate_passed:
             lines.append("All scanned direct declarations and source files passed VigilLint policy checks.")
         else:
             lines.append("**Gate FAILED** due to incomplete coverage (`fail_on_incomplete=true`).")

@@ -197,6 +197,17 @@
       font-size: 12px;
       color: var(--muted);
     }
+    .sheet { overflow-wrap: anywhere; }
+    @media (max-width: 720px) {
+      body { padding: 6px; }
+      .sheet { padding: 16px; }
+      .header, .footer { flex-direction: column; gap: 12px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .kpi { padding: 10px; }
+      table { display: block; overflow-x: auto; overflow-wrap: normal; }
+      td { min-width: 7em; overflow-wrap: anywhere; }
+      td:last-child { min-width: 11em; }
+    }
     @media print {
       body { background: #ffffff; padding: 0; }
       .sheet { box-shadow: none; border: none; border-top: 6px solid var(--accent); padding: 20px; }
@@ -218,8 +229,13 @@
         </div>
       </div>
       <div class="grade-box">
+        {% if report.coverage_gaps or report.summary.coverage_gaps_count %}
+        <div class="grade-letter" style="font-size:18px;color:#92400e">INCOMPLETE</div>
+        <div class="grade-sub">Grade and score withheld</div>
+        {% else %}
         <div class="grade-letter">{{ report.summary.grade }}</div>
         <div class="grade-sub">Risk Score: {{ report.summary.risk_score }}/100</div>
+        {% endif %}
       </div>
     </div>
 
@@ -257,7 +273,9 @@
 
     <h2>Screening Findings ({{ report.summary.total_findings }})</h2>
     {% if report.findings|length == 0 %}
-      {% if report.summary.gate_passed %}
+      {% if report.summary.gate_passed and (report.coverage_gaps or report.summary.coverage_gaps_count) %}
+        <div class="gap-box">Policy permits incomplete coverage. Review the gaps above.</div>
+      {% elif report.summary.gate_passed %}
         <div class="clean-banner">
           PASS — Zero policy violations detected across scanned direct declarations and source files.
         </div>
@@ -319,7 +337,7 @@
             <td><code>{{ c.pin_kind }}</code></td>
             <td>{{ c.resolved_version or "N/A" }}</td>
             <td>{% if c.age_days is not none %}{{ "%.1f"|format(c.age_days) }}{% else %}N/A{% endif %}</td>
-            <td>{{ c.license or "Unknown" }}</td>
+            <td>{{ c.license_status or "UNVERIFIED" }}</td>
           </tr>
           {% endfor %}
         </tbody>

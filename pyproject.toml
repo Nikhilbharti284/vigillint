@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vigillint"
-version = "1.0.0"
+version = "1.1.0"
 description = "Zero-server-cost AI Slopsquatting, Supply-Chain Risk, and License Policy Screening CLI & GitHub Action."
 readme = "README.md"
 license = "MIT"
@@ -38,7 +38,16 @@ dependencies = [
     "packaging>=24.2",
 ]
 
+[project.urls]
+Repository = "https://github.com/Nikhilbharti284/vigillint"
+Issues = "https://github.com/Nikhilbharti284/vigillint/issues"
+
 [project.optional-dependencies]
+imports = [
+    "tree-sitter>=0.25,<0.26",
+    "tree-sitter-javascript>=0.25,<0.26",
+    "tree-sitter-typescript>=0.23,<0.24",
+]
 dev = [
     "pytest>=8.0.0",
 ]
