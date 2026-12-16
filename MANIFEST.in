@@ -1,3 +1,6 @@
 include LICENSE* README.md action.yml
 recursive-include vigillint/templates *.html
 recursive-include tests *.py
+
+recursive-include examples *.py *.txt
+recursive-include docs *.svg *.html *.json *.md

@@ -1,0 +1,83 @@
+<svg class="rich-terminal" viewBox="0 0 921 269.6" xmlns="http://www.w3.org/2000/svg">
+    <!-- Generated with Rich https://www.textualize.io -->
+    <style>
+
+
+
+
+    .terminal-2070530632-matrix {
+        font-family: Fira Code, monospace;
+        font-size: 20px;
+        line-height: 24.4px;
+        font-variant-east-asian: full-width;
+    }
+
+    .terminal-2070530632-title {
+        font-size: 18px;
+        font-weight: bold;
+        font-family: arial;
+    }
+
+    .terminal-2070530632-r1 { fill: #68a0b3 }
+.terminal-2070530632-r2 { fill: #68a0b3;font-weight: bold }
+.terminal-2070530632-r3 { fill: #c5c8c6 }
+.terminal-2070530632-r4 { fill: #c5c8c6;font-weight: bold }
+.terminal-2070530632-r5 { fill: #cc555a;font-weight: bold }
+.terminal-2070530632-r6 { fill: #d0b344;font-weight: bold }
+.terminal-2070530632-r7 { fill: #868887 }
+.terminal-2070530632-r8 { fill: #d0b344 }
+    </style>
+
+    <defs>
+    <clipPath id="terminal-2070530632-clip-terminal">
+      <rect x="0" y="0" width="901.8" height="218.6" />
+    </clipPath>
+    <clipPath id="terminal-2070530632-line-0">
+    <rect x="0" y="1.5" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-1">
+    <rect x="0" y="25.9" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-2">
+    <rect x="0" y="50.3" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-3">
+    <rect x="0" y="74.7" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-4">
+    <rect x="0" y="99.1" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-5">
+    <rect x="0" y="123.5" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-6">
+    <rect x="0" y="147.9" width="902.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-2070530632-line-7">
+    <rect x="0" y="172.3" width="902.8" height="24.65"/>
+            </clipPath>
+    </defs>
+
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="919" height="267.6" rx="8"/><text class="terminal-2070530632-title" fill="#c5c8c6" text-anchor="middle" x="459" y="27">vigillint&#160;scan&#160;examples/partial&#160;--offline&#160;--fail-on-incomplete</text>
+            <g transform="translate(26,22)">
+            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
+            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
+            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            </g>
+
+    <g transform="translate(9, 41)" clip-path="url(#terminal-2070530632-clip-terminal)">
+
+    <g class="terminal-2070530632-matrix">
+    <text class="terminal-2070530632-r1" x="0" y="20" textLength="24.4" clip-path="url(#terminal-2070530632-line-0)">╭─</text><text class="terminal-2070530632-r1" x="24.4" y="20" textLength="85.4" clip-path="url(#terminal-2070530632-line-0)">───────</text><text class="terminal-2070530632-r2" x="109.8" y="20" textLength="646.6" clip-path="url(#terminal-2070530632-line-0)">&#160;VigilLint&#160;v1.1.0&#160;—&#160;Supply-Chain&#160;&amp;&#160;License&#160;Screening&#160;</text><text class="terminal-2070530632-r1" x="756.4" y="20" textLength="85.4" clip-path="url(#terminal-2070530632-line-0)">───────</text><text class="terminal-2070530632-r1" x="841.8" y="20" textLength="24.4" clip-path="url(#terminal-2070530632-line-0)">─╮</text><text class="terminal-2070530632-r3" x="902.8" y="20" textLength="12.2" clip-path="url(#terminal-2070530632-line-0)">
+</text><text class="terminal-2070530632-r1" x="0" y="44.4" textLength="12.2" clip-path="url(#terminal-2070530632-line-1)">│</text><text class="terminal-2070530632-r4" x="24.4" y="44.4" textLength="109.8" clip-path="url(#terminal-2070530632-line-1)">Project:&#160;</text><text class="terminal-2070530632-r3" x="134.2" y="44.4" textLength="85.4" clip-path="url(#terminal-2070530632-line-1)">partial</text><text class="terminal-2070530632-r1" x="854" y="44.4" textLength="12.2" clip-path="url(#terminal-2070530632-line-1)">│</text><text class="terminal-2070530632-r3" x="902.8" y="44.4" textLength="12.2" clip-path="url(#terminal-2070530632-line-1)">
+</text><text class="terminal-2070530632-r1" x="0" y="68.8" textLength="12.2" clip-path="url(#terminal-2070530632-line-2)">│</text><text class="terminal-2070530632-r3" x="24.4" y="68.8" textLength="73.2" clip-path="url(#terminal-2070530632-line-2)">Gate:&#160;</text><text class="terminal-2070530632-r5" x="97.6" y="68.8" textLength="48.8" clip-path="url(#terminal-2070530632-line-2)">FAIL</text><text class="terminal-2070530632-r6" x="146.4" y="68.8" textLength="512.4" clip-path="url(#terminal-2070530632-line-2)">&#160;&#160;|&#160;&#160;INCOMPLETE&#160;—&#160;grade&#160;and&#160;score&#160;withheld</text><text class="terminal-2070530632-r1" x="854" y="68.8" textLength="12.2" clip-path="url(#terminal-2070530632-line-2)">│</text><text class="terminal-2070530632-r3" x="902.8" y="68.8" textLength="12.2" clip-path="url(#terminal-2070530632-line-2)">
+</text><text class="terminal-2070530632-r1" x="0" y="93.2" textLength="12.2" clip-path="url(#terminal-2070530632-line-3)">│</text><text class="terminal-2070530632-r3" x="24.4" y="93.2" textLength="561.2" clip-path="url(#terminal-2070530632-line-3)">Scanned:&#160;1&#160;direct&#160;declarations,&#160;0&#160;source&#160;files</text><text class="terminal-2070530632-r6" x="585.6" y="93.2" textLength="256.2" clip-path="url(#terminal-2070530632-line-3)">&#160;&#160;|&#160;&#160;Coverage&#160;Gaps:&#160;1</text><text class="terminal-2070530632-r1" x="854" y="93.2" textLength="12.2" clip-path="url(#terminal-2070530632-line-3)">│</text><text class="terminal-2070530632-r3" x="902.8" y="93.2" textLength="12.2" clip-path="url(#terminal-2070530632-line-3)">
+</text><text class="terminal-2070530632-r1" x="0" y="117.6" textLength="12.2" clip-path="url(#terminal-2070530632-line-4)">│</text><text class="terminal-2070530632-r7" x="24.4" y="117.6" textLength="549" clip-path="url(#terminal-2070530632-line-4)">Findings:&#160;0&#160;Critical,&#160;0&#160;High,&#160;0&#160;Medium,&#160;0&#160;Low</text><text class="terminal-2070530632-r1" x="854" y="117.6" textLength="12.2" clip-path="url(#terminal-2070530632-line-4)">│</text><text class="terminal-2070530632-r3" x="902.8" y="117.6" textLength="12.2" clip-path="url(#terminal-2070530632-line-4)">
+</text><text class="terminal-2070530632-r1" x="0" y="142" textLength="866.2" clip-path="url(#terminal-2070530632-line-5)">╰─────────────────────────────────────────────────────────────────────╯</text><text class="terminal-2070530632-r3" x="902.8" y="142" textLength="12.2" clip-path="url(#terminal-2070530632-line-5)">
+</text><text class="terminal-2070530632-r6" x="0" y="166.4" textLength="219.6" clip-path="url(#terminal-2070530632-line-6)">Coverage&#160;gaps&#160;(1):</text><text class="terminal-2070530632-r3" x="902.8" y="166.4" textLength="12.2" clip-path="url(#terminal-2070530632-line-6)">
+</text><text class="terminal-2070530632-r8" x="0" y="190.8" textLength="854" clip-path="url(#terminal-2070530632-line-7)">&#160;&#160;-&#160;Registry&#160;metadata&#160;unavailable&#160;for&#160;pypi:httpx&#160;(offline&#160;or&#160;skipped).</text><text class="terminal-2070530632-r3" x="902.8" y="190.8" textLength="12.2" clip-path="url(#terminal-2070530632-line-7)">
+</text><text class="terminal-2070530632-r5" x="0" y="215.2" textLength="536.8" clip-path="url(#terminal-2070530632-line-8)">Gate&#160;FAILED&#160;due&#160;to&#160;incomplete&#160;scan&#160;coverage.</text><text class="terminal-2070530632-r3" x="902.8" y="215.2" textLength="12.2" clip-path="url(#terminal-2070530632-line-8)">
+</text>
+    </g>
+    </g>
+</svg>
